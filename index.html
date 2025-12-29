@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ghi nhận cân cuộn đồng</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- CSS riêng -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Tesseract.js CDN (OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <!-- jsPDF CDN (xuất PDF lịch sử) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="logo-circle">Kg</div>
+      <div>
+        <div class="app-title-main">Ghi nhận cân cuộn đồng</div>
+        <div class="app-title-sub">Chụp ảnh • OCR • Tính bì • Lưu ảnh • Lịch sử</div>
+      </div>
+    </header>
+
+    <!-- Thông tin sản phẩm -->
+    <section class="card">
+      <div class="card-title">
+        Thông tin sản phẩm
+        <span class="chip">Bước 1</span>
+      </div>
+      <div class="form-row">
+        <label for="productName">Tên sản phẩm</label>
+        <input type="text" id="productName" placeholder="VD: Đồng 7 sợi 0.154 bện" />
+      </div>
+      <div class="row-2">
+        <div class="form-row" style="flex:1;">
+          <label for="tareWeight">Trọng lượng bì (kg)</label>
+          <input type="number" id="tareWeight" step="0.001" placeholder="VD: 1.200" />
+        </div>
+        <div class="form-row" style="flex:1;">
+          <label for="lotNumber">Số lô</label>
+          <input type="text" id="lotNumber" placeholder="Nhập / sửa số lô" />
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="rememberConfig" checked />
+        <label for="rememberConfig">Ghi nhớ tên sản phẩm & bì cho lần sau</label>
+      </div>
+    </section>
+
+    <!-- Chụp màn cân -->
+    <section class="card">
+      <div class="card-title">
+        Ảnh màn cân
+        <span class="chip">Bước 2</span>
+      </div>
+
+      <div class="row-2" style="margin-bottom:8px;">
+        <button class="btn-primary btn-full" id="btnCaptureScale">
+          📷 Chụp / chọn ảnh màn cân
+        </button>
+      </div>
+
+      <div class="preview-wrapper">
+        <div class="preview-box" id="scalePreviewBox">
+          <span id="scalePreviewText">Chưa có ảnh màn cân</span>
+          <img id="scalePreview" alt="" style="display:none;">
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-top:8px;">
+        <div class="form-row" style="flex:1;">
+          <label for="grossWeight">Trọng lượng tổng (kg)</label>
+          <input type="text" id="grossWeight" placeholder="Sẽ tự fill từ OCR, có thể sửa" />
+        </div>
+        <div class="form-row" style="flex:1;">
+          <label for="netWeight">Trọng lượng tinh (kg)</label>
+          <input type="text" id="netWeight" readonly placeholder="Tự tính = Tổng - Bì" />
+        </div>
+      </div>
+
+      <button class="btn-ghost btn-small btn-full" id="btnRecalc">
+        🔄 Tính lại trọng lượng tinh
+      </button>
+
+      <div class="status-bar" id="scaleStatus"></div>
+    </section>
+
+    <!-- Chụp số lô -->
+    <section class="card">
+      <div class="card-title">
+        Ảnh số lô trên bobin
+        <span class="chip">Bước 3</span>
+      </div>
+
+      <button class="btn-primary btn-full" id="btnCaptureLot">
+        📷 Chụp / chọn ảnh số lô trên bobin
+      </button>
+
+      <div class="preview-wrapper">
+        <div class="preview-box" id="lotPreviewBox">
+          <span id="lotPreviewText">Chưa có ảnh số lô</span>
+          <img id="lotPreview" alt="" style="display:none;">
+        </div>
+      </div>
+
+      <div class="status-bar" id="lotStatus"></div>
+    </section>
+
+    <!-- Lưu & xuất ảnh -->
+    <section class="card">
+      <div class="card-title">
+        Xuất ảnh & lưu dữ liệu
+        <span class="chip">Bước 4</span>
+      </div>
+
+      <button class="btn-primary btn-full" id="btnExport">
+        💾 Lưu & xuất ảnh ghi nhận
+      </button>
+
+      <a id="downloadLink" class="download-link" style="display:none;" download>
+        ⬇️ Tải ảnh đã ghép về máy
+      </a>
+
+      <div class="status-bar" id="exportStatus"></div>
+    </section>
+
+    <!-- Lịch sử -->
+    <section class="card">
+      <div class="card-title">
+        Lịch sử cân
+        <span class="chip">Log</span>
+      </div>
+
+      <div class="row-2">
+        <div class="form-row" style="flex:1;">
+          <label for="historyDate">Chọn ngày</label>
+          <input type="date" id="historyDate" />
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-top:6px;">
+        <button class="btn-ghost btn-small" id="btnViewHistory" style="flex:1;">
+          📋 Xem lịch sử
+        </button>
+        <button class="btn-ghost btn-small" id="btnExportPDF" style="flex:1;">
+          📄 Xuất PDF ngày này
+        </button>
+      </div>
+
+      <div class="row-2" style="margin-top:6px;">
+        <button class="btn-danger btn-small btn-full" id="btnClearDay">
+          🗑 Xoá toàn bộ lịch sử ngày này
+        </button>
+      </div>
+
+      <div id="historyContainer" class="history-empty">
+        Chưa có dữ liệu lịch sử.
+      </div>
+    </section>
+
+    <footer class="footer">
+      Thiết kế tối ưu cho điện thoại • Tông màu cam
+    </footer>
+  </div>
+
+  <!-- Input file ẩn & canvas -->
+  <input type="file" accept="image/*" capture="environment" id="fileScale">
+  <input type="file" accept="image/*" capture="environment" id="fileLot">
+  <canvas id="composeCanvas"></canvas>
+
+  <!-- JS riêng -->
+  <script src="script.js"></script>
+</body>
+</html>
